@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 from PIL import Image
 
+from src.image_model import predict_probs
 from src.run_pipeline import DEFAULT_CNN_PREDICTIONS, run_pipeline
 
 
@@ -62,14 +63,23 @@ if st.button("Analyze Results", type="primary"):
     if xray_file is None:
         st.error("Please upload a chest X-ray first.")
     else:
-        # These remain temporary until the trained CNN is connected.
-        predictions = DEFAULT_CNN_PREDICTIONS.copy()
+        model_ok = True
+        try:
+            with st.spinner("Analyzing the X-ray..."):
+                predictions = predict_probs(xray_image)
+        except FileNotFoundError as error:
+            model_ok = False
+            predictions = DEFAULT_CNN_PREDICTIONS.copy()
+            st.warning(f"Falling back to placeholder values: {error}")
 
         st.header("Potential Image Findings")
-        st.caption(
-            "Temporary demonstration probabilities are being used until the "
-            "trained image model is connected."
-        )
+        if model_ok:
+            st.caption(
+                "Scores from a DenseNet121 model fine-tuned on the NIH "
+                "ChestX-ray14 dataset. They are not a diagnosis."
+            )
+        else:
+            st.caption("Placeholder values. The trained model was not found.")
 
         for condition, probability in predictions.items():
             st.write(f"**{DISPLAY_NAMES[condition]}:** {probability:.1%}")
@@ -79,7 +89,7 @@ if st.button("Analyze Results", type="primary"):
             st.header("Patient-Friendly Explanation")
             strongest = max(predictions, key=predictions.get)
             st.info(
-                "The temporary image-model results give the highest score to "
+                "The image model gives the highest score to "
                 f"{DISPLAY_NAMES[strongest].lower()}. No report was uploaded, "
                 "so the website cannot compare this result with a radiologist's "
                 "written findings."

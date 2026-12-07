@@ -10,6 +10,8 @@ from .llm_comparator import (
 from .pdf_extractor import process_pdf
 
 
+# Fallback only, used when the trained model file is missing so the app
+# still runs. Real scores come from src/image_model.py.
 DEFAULT_CNN_PREDICTIONS = {
     "pneumonia": 0.72,
     "pleural_effusion": 0.18,
@@ -44,20 +46,20 @@ def build_local_explanation(detected_conditions, predictions):
         )
         first = (
             "The radiology report mentions or discusses "
-            f"{report_names}. The temporary image model's highest score is "
+            f"{report_names}. The image model's highest score is "
             f"for {strongest.replace('_', ' ')} at {probability:.1%}."
         )
     else:
         first = (
             "The report does not clearly mention any of the five conditions "
-            "supported by this prototype. The temporary image model's highest "
+            "supported by this prototype. The image model's highest "
             f"score is for {strongest.replace('_', ' ')} at {probability:.1%}."
         )
 
     if strongest in detected_by_name:
-        first += " The report and temporary model point to the same general finding."
+        first += " The report and the image model point to the same general finding."
     else:
-        first += " The report and temporary model do not clearly point to the same finding."
+        first += " The report and the image model do not clearly point to the same finding."
 
     second = (
         f"In general, {strongest.replace('_', ' ')} refers to "
