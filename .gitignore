@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-specific
+# The NIH dataset is ~45GB and is not stored in this repository.
+data/images/
+data/nih/
+*.npy
+.DS_Store
+.env
