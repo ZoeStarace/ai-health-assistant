@@ -1,6 +1,5 @@
 import re
 
-
 CONDITION_PATTERNS = {
     "pneumonia": [
         r"\bpneumonia\b",
