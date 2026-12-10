@@ -18,16 +18,42 @@ def extract_pdf_text(pdf_path):
 
 
 def extract_report_sections(text):
-    """Extract the Findings and Impression sections."""
+    """Extract only the clinical Findings and Impression sections."""
+
     findings_match = re.search(
-        r"(?:findings|observations?)\s*:?\s*(.*?)(?=\n\s*(?:impression|conclusion)\s*:|\Z)",
+        r"""
+        ^\s*(?:findings|observations?)\s*:?\s*
+        (.*?)
+        (?=
+            ^\s*(?:impression|conclusion)\s*:?
+            |\Z
+        )
+        """,
         text,
-        flags=re.IGNORECASE | re.DOTALL,
+        flags=re.IGNORECASE | re.DOTALL | re.MULTILINE | re.VERBOSE,
     )
+
     impression_match = re.search(
-        r"(?:impression|conclusion)\s*:?\s*(.*)",
+        r"""
+        ^\s*(?:impression|conclusion)\s*:?\s*
+        (.*?)
+        (?=
+            ^\s*(?:
+                recommendations?
+                |synthetic\s+reference\s+labels
+                |reference\s+labels
+                |report\s+status
+                |electronically\s+signed
+                |signed\s+by
+                |addendum
+                |disclaimer
+                |synthetic\s+document
+            )\b
+            |\Z
+        )
+        """,
         text,
-        flags=re.IGNORECASE | re.DOTALL,
+        flags=re.IGNORECASE | re.DOTALL | re.MULTILINE | re.VERBOSE,
     )
 
     findings = findings_match.group(1).strip() if findings_match else ""
@@ -36,7 +62,10 @@ def extract_report_sections(text):
     if not findings and not impression:
         findings = text.strip()
 
-    return {"findings": findings, "impression": impression}
+    return {
+        "findings": findings,
+        "impression": impression,
+    }
 
 
 def process_pdf(pdf_path):

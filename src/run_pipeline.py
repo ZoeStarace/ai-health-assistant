@@ -31,47 +31,71 @@ PLAIN_LANGUAGE = {
 
 
 def build_local_explanation(detected_conditions, predictions):
-    """Create a safe explanation when Bedrock is not configured."""
+    """Create a source-aware explanation when Bedrock is unavailable."""
 
-    detected_by_name = {
-        item["condition"]: item for item in detected_conditions
+    supported_report_findings = {
+        item["condition"]: item
+        for item in detected_conditions
+        if item["status"] in {"mentioned", "possible"}
     }
+
     strongest = max(predictions, key=predictions.get)
-    probability = predictions[strongest]
+    strongest_score = predictions[strongest]
 
-    if detected_conditions:
+    if supported_report_findings:
         report_names = ", ".join(
-            item["condition"].replace("_", " ")
-            for item in detected_conditions
+            condition.replace("_", " ")
+            for condition in supported_report_findings
         )
+
         first = (
-            "The radiology report mentions or discusses "
-            f"{report_names}. The image model's highest score is "
-            f"for {strongest.replace('_', ' ')} at {probability:.1%}."
+            "The written radiology report mentions or suggests "
+            f"{report_names}. These statements come from the report, "
+            "not from the experimental image model."
         )
     else:
         first = (
-            "The report does not clearly mention any of the five conditions "
-            "supported by this prototype. The image model's highest "
-            f"score is for {strongest.replace('_', ' ')} at {probability:.1%}."
+            "The written radiology report does not clearly mention any of the "
+            "five conditions supported by this prototype."
         )
 
-    if strongest in detected_by_name:
-        first += " The report and the image model point to the same general finding."
-    else:
-        first += " The report and the image model do not clearly point to the same finding."
+    agreements = []
+    disagreements = []
 
-    second = (
-        f"In general, {strongest.replace('_', ' ')} refers to "
-        f"{PLAIN_LANGUAGE[strongest]}. A probability from the model is not a "
-        "diagnosis and does not confirm that the condition is present."
-    )
+    for condition, item in supported_report_findings.items():
+        score = predictions.get(condition, 0.0)
+
+        if score >= 0.50:
+            agreements.append(condition.replace("_", " "))
+        else:
+            disagreements.append(
+                f"{condition.replace('_', ' ')} "
+                f"(model score {score:.1%})"
+            )
+
+    if agreements:
+        second = (
+            "The report and image model pointed in the same general direction "
+            f"for {', '.join(agreements)}."
+        )
+    elif disagreements:
+        second = (
+            "The written report and experimental image model did not agree for "
+            f"{', '.join(disagreements)}. The radiologist's written report "
+            "should not be overruled by this model."
+        )
+    else:
+        second = (
+            "The image model's highest score was "
+            f"{strongest_score:.1%} for "
+            f"{strongest.replace('_', ' ')}. This is an experimental score, "
+            "not the probability that the condition is present."
+        )
 
     third = (
-        "A healthcare professional may consider symptoms, medical history, "
-        "physical examination, and other tests when interpreting these results. "
-        "Please discuss the original X-ray and radiology report with a qualified "
-        "healthcare professional."
+        "This prototype cannot provide a diagnosis. A qualified healthcare "
+        "professional can interpret the original X-ray and report together "
+        "with the patient's symptoms, medical history, and other test results."
     )
 
     return f"{first}\n\n{second}\n\n{third}"

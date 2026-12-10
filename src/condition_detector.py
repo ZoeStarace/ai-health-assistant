@@ -16,8 +16,15 @@ NEGATION_PHRASES = [
     "no", "without", "negative for", "not identified", "not seen", "absent"
 ]
 UNCERTAINTY_PHRASES = [
-    "may represent", "may be", "could represent", "cannot be excluded",
-    "possibly", "possible", "suggestive of", "suspicious for",
+    "may represent",
+    "may be",
+    "could represent",
+    "cannot be excluded",
+    "possibly",
+    "possible",
+    "suggestive of",
+    "suspicious for",
+    "concerning for",
 ]
 
 
